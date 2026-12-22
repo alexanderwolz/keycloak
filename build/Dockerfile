@@ -1,7 +1,8 @@
-ARG KEYCLOAK_VERSION="26.8.3"
+ARG KEYCLOAK_VERSION="26.8.4"
 ARG METRICS_SPI_VERSION="7.0.0"
 ARG REGISTRY_MAPPER_VERSION="1.10.0"
 ARG ENABLE_OTEL=false
+ARG DB_VENDOR="postgres"
 
 
 # stage 1: downloads
@@ -13,8 +14,8 @@ ARG REGISTRY_MAPPER_VERSION
 
 WORKDIR /downloads
 
-RUN curl -LO https://repo1.maven.org/maven2/de/alexanderwolz/keycloak-registry-mapper/${REGISTRY_MAPPER_VERSION}/keycloak-registry-mapper-${REGISTRY_MAPPER_VERSION}.jar || exit 1
-RUN curl -LO https://github.com/aerogear/keycloak-metrics-spi/releases/download/${METRICS_SPI_VERSION}/keycloak-metrics-spi-${METRICS_SPI_VERSION}.jar || exit 1
+RUN curl -fsSLO https://repo1.maven.org/maven2/de/alexanderwolz/keycloak-registry-mapper/${REGISTRY_MAPPER_VERSION}/keycloak-registry-mapper-${REGISTRY_MAPPER_VERSION}.jar || exit 1
+RUN curl -fsSLO https://github.com/aerogear/keycloak-metrics-spi/releases/download/${METRICS_SPI_VERSION}/keycloak-metrics-spi-${METRICS_SPI_VERSION}.jar || exit 1
 
 # stage 2: keycloak build
 FROM keycloak/keycloak:${KEYCLOAK_VERSION} AS builder
@@ -24,9 +25,11 @@ ARG KEYCLOAK_VERSION
 ARG METRICS_SPI_VERSION
 ARG REGISTRY_MAPPER_VERSION
 ARG ENABLE_OTEL
+ARG DB_VENDOR
 
 ENV KC_HEALTH_ENABLED=true
-ENV KC_DB=postgres
+# KC_DB is a build-time option, so the image is bound to one DB vendor
+ENV KC_DB=${DB_VENDOR}
 
 COPY --from=downloader /downloads/ /opt/keycloak/providers/
 
@@ -54,7 +57,12 @@ ENV ENABLE_OTEL=${ENABLE_OTEL}
 
 ENV KC_LOG_CONSOLE_OUTPUT=json
 
-ENV KC_DB_URL=jdbc:postgresql://database:5432/keycloak
+ARG DB_VENDOR
+ENV KC_DB=${DB_VENDOR}
+
+# JDBC URL is derived by Keycloak from KC_DB (default ports: postgres 5432, mariadb 3306)
+ENV KC_DB_URL_HOST=database
+ENV KC_DB_URL_DATABASE=keycloak
 
 COPY --from=builder /opt/keycloak/ /opt/keycloak/
 COPY themes /opt/keycloak/themes/

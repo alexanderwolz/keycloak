@@ -4,12 +4,16 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: read
+
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
     strategy:
       matrix:
         otel: [false, true]
+        db: [postgres, mariadb]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,10 +29,11 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Verify release tag matches Dockerfile version
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+          DOCKERFILE_VERSION: ${{ steps.dockerfile-version.outputs.version }}
         run: |
-          TAG_NAME="${{ github.event.release.tag_name }}"
           TAG_VERSION="${TAG_NAME#v}"
-          DOCKERFILE_VERSION="${{ steps.dockerfile-version.outputs.version }}"
           if [ "$TAG_VERSION" != "$DOCKERFILE_VERSION" ]; then
             echo "[ERROR] Release tag ($TAG_NAME) does not match ARG KEYCLOAK_VERSION in build/Dockerfile ($DOCKERFILE_VERSION)"
             exit 1
@@ -36,9 +41,13 @@ jobs:
 
       - name: Determine image tag
         id: image-tag
+        env:
+          VERSION: ${{ steps.dockerfile-version.outputs.version }}
+          DB: ${{ matrix.db }}
+          OTEL: ${{ matrix.otel }}
         run: |
-          TAG="${{ steps.dockerfile-version.outputs.version }}"
-          if [ "${{ matrix.otel }}" = "true" ]; then
+          TAG="${VERSION}-${DB}"
+          if [ "$OTEL" = "true" ]; then
             TAG="${TAG}-otel"
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -63,6 +72,7 @@ jobs:
           push: true
           build-args: |
             ENABLE_OTEL=${{ matrix.otel }}
+            DB_VENDOR=${{ matrix.db }}
           tags: alexanderwolz/keycloak:${{ steps.image-tag.outputs.tag }}
-          cache-from: type=gha,scope=keycloak-otel-${{ matrix.otel }}
-          cache-to: type=gha,mode=max,scope=keycloak-otel-${{ matrix.otel }}
+          cache-from: type=gha,scope=keycloak-${{ matrix.db }}-otel-${{ matrix.otel }}
+          cache-to: type=gha,mode=max,scope=keycloak-${{ matrix.db }}-otel-${{ matrix.otel }}
