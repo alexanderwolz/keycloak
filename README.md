@@ -18,8 +18,12 @@ This repository provides a customized Docker container of Keycloak integrating m
 The database vendor is a Keycloak build-time option, so each image supports exactly one database.
 
 ## ⚙️ Execute local deployment
-1. PostgreSQL: ```docker compose -f docker-compose.postgres.yml down -v && docker compose -f docker-compose.postgres.yml up -d```
-2. MariaDB: ```docker compose -f docker-compose.mariadb.yml down -v && docker compose -f docker-compose.mariadb.yml up -d```
+1. Create a self-signed keystore once: ```./certs/make_certs.sh```
+2. PostgreSQL: ```docker compose -f docker-compose.postgres.yml down -v && docker compose -f docker-compose.postgres.yml up -d```
+3. MariaDB: ```docker compose -f docker-compose.mariadb.yml down -v && docker compose -f docker-compose.mariadb.yml up -d```
+
+## 🧪 Test
+```./test.sh [postgres|mariadb|all]``` builds the image locally, starts the compose stack and runs smoke tests against the Keycloak API.
 
 ## 🐳 Dockerhub
 1. ```docker pull alexanderwolz/keycloak:26.8.4-postgres```
