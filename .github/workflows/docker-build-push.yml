@@ -10,6 +10,7 @@ jobs:
     strategy:
       matrix:
         otel: [false, true]
+        db: [postgres, mariadb]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,7 +38,7 @@ jobs:
       - name: Determine image tag
         id: image-tag
         run: |
-          TAG="${{ steps.dockerfile-version.outputs.version }}"
+          TAG="${{ steps.dockerfile-version.outputs.version }}-${{ matrix.db }}"
           if [ "${{ matrix.otel }}" = "true" ]; then
             TAG="${TAG}-otel"
           fi
@@ -63,6 +64,7 @@ jobs:
           push: true
           build-args: |
             ENABLE_OTEL=${{ matrix.otel }}
+            DB_VENDOR=${{ matrix.db }}
           tags: alexanderwolz/keycloak:${{ steps.image-tag.outputs.tag }}
-          cache-from: type=gha,scope=keycloak-otel-${{ matrix.otel }}
-          cache-to: type=gha,mode=max,scope=keycloak-otel-${{ matrix.otel }}
+          cache-from: type=gha,scope=keycloak-${{ matrix.db }}-otel-${{ matrix.otel }}
+          cache-to: type=gha,mode=max,scope=keycloak-${{ matrix.db }}-otel-${{ matrix.otel }}

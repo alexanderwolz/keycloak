@@ -12,13 +12,20 @@ This repository provides a customized Docker container of Keycloak integrating m
 
 ## 🛠️ Build
 1. ```cd build```
-2. ```docker build -t alexanderwolz/keycloak .```
+2. ```docker build -t alexanderwolz/keycloak .``` (PostgreSQL, default)
+3. ```docker build --build-arg DB_VENDOR=mariadb -t alexanderwolz/keycloak:mariadb .```
+
+The database vendor is a Keycloak build-time option, so each image supports exactly one database.
 
 ## ⚙️ Execute local deployment
-1. ```docker compose down -v && docker compose up -d```
+1. PostgreSQL: ```docker compose -f docker-compose.postgres.yml down -v && docker compose -f docker-compose.postgres.yml up -d```
+2. MariaDB: ```docker compose -f docker-compose.mariadb.yml down -v && docker compose -f docker-compose.mariadb.yml up -d```
 
 ## 🐳 Dockerhub
-1. ```docker pull alexanderwolz/keycloak:26.8.4```
+1. ```docker pull alexanderwolz/keycloak:26.8.4-postgres```
+2. ```docker pull alexanderwolz/keycloak:26.8.4-mariadb```
+
+Add `-otel` for the OpenTelemetry variants, e.g. `26.8.4-postgres-otel`.
 
 
 
